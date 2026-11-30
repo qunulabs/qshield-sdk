@@ -233,6 +233,39 @@ test('too many requests is waited out and the call succeeds', async () => {
   }
 })
 
+test('an hourly reveal limit is not repeated, and is raised as a rate limit', async () => {
+  const stub = await startStub(withToken((_req, res) => {
+    res.setHeader('retry-after', '0')
+    fail(res, 429, { code: 'EVT-049', message: 'hourly reveal limit', description: 'wait for the next hour' })
+  }))
+  try {
+    const error = await clientFor(stub)
+      .json({ method: 'POST', path: '/api/v1/vault/tokenizer/realms/r1/reveal', body: {} })
+      .then(
+        () => assert.fail('the call succeeded'),
+        (e: unknown) => e,
+      )
+    assert.ok(error instanceof RateLimitError)
+    assert.equal(error.code, 'EVT-049')
+    assert.equal(stub.requests.filter((r) => r.path !== TOKEN).length, 1)
+  } finally {
+    await stub.close()
+  }
+})
+
+test('a short rate limit that never clears is tried three times in all', async () => {
+  const stub = await startStub(withToken((_req, res) => {
+    res.setHeader('retry-after', '0')
+    fail(res, 429, { code: 'EGN-027', message: 'too many', description: 'slow down' })
+  }))
+  try {
+    await assert.rejects(clientFor(stub).json({ method: 'GET', path: THING }), RateLimitError)
+    assert.equal(stub.requests.filter((r) => r.path !== TOKEN).length, 3)
+  } finally {
+    await stub.close()
+  }
+})
+
 test('a sealed vault is never repeated', async () => {
   const stub = await startStub(withToken((_req, res) => {
     fail(res, 503, { code: 'EVT-001', message: 'the vault is sealed', description: 'unseal it' })

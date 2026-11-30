@@ -64,6 +64,7 @@ export type { VaultNamespace } from './vault/index.js'
 export type { KeysNamespace } from './vault/keys.js'
 export type { DataKeysNamespace } from './vault/datakeys.js'
 export type { TimeConstrainedKeysNamespace } from './vault/timekeys.js'
+export type { TokenizerNamespace } from './vault/tokenizer.js'
 export type {
   CreateKeyOptions,
   DecapsulateOptions,
@@ -93,6 +94,32 @@ export type {
   TimeKeyEncryptOptions,
   TimeKeyPublicKeyOptions,
 } from './vault/timekeys.js'
+export type {
+  CreateTokenRealmOptions,
+  DeletedTokens,
+  DeleteTokenRealmOptions,
+  DeleteTokensOptions,
+  DisableTokenRealmOptions,
+  EnableTokenRealmOptions,
+  GetTokenRealmOptions,
+  ListTokenRealmsOptions,
+  RevealOptions,
+  RevealOutcome,
+  RevealResult,
+  ReTokeniseOptions,
+  RotatedTokenRealm,
+  RotateTokenRealmKeyOptions,
+  TokenItemError,
+  TokeniseOptions,
+  TokeniseResult,
+  TokenizerUsage,
+  TokenizerUsageOptions,
+  TokenOutcome,
+  TokenRealm,
+  TokenRealmMethod,
+  TokenRealmStatus,
+  UpdateTokenRealmOptions,
+} from './vault/tokenizer.js'
 export type {
   DataKey,
   EncapsulateResult,

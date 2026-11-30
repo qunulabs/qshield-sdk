@@ -20,6 +20,7 @@ import { CancelledError, fromEntry, RateLimitError } from './errors.js'
 import { type HttpResponse, type Transport, TransportError } from './http.js'
 import {
   backoffMs,
+  isHourlyLimit,
   MAX_ATTEMPTS,
   retryAfterHeaderOf,
   retryAfterMs,
@@ -165,7 +166,7 @@ export class Requester {
         continue
       }
 
-      if (response.status === 429 && attempt < MAX_ATTEMPTS) {
+      if (response.status === 429 && attempt < MAX_ATTEMPTS && !isHourlyLimit(response.body)) {
         const after = retryAfterMs(response.headers, this.#now())
         await sleep(backoffMs(attempt, after), spec.signal)
         continue

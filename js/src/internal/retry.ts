@@ -6,7 +6,8 @@
  * operation twice, and the caller sees one success and never learns.
  *
  * Repeat only:
- *  - a rate-limit refusal, which says in as many words "later, not never";
+ *  - a rate-limit refusal, which says in as many words "later, not never",
+ *    except one whose window is an hour (see HOURLY_LIMIT_CODES);
  *  - a connection that was never established, so nothing can have happened.
  *
  * Never repeat anything else. In particular, never a timeout, because a request
@@ -21,6 +22,28 @@
 
 import { RequestCancelled } from './codes.js'
 import { CancelledError, fromEntry, type QShieldError } from './errors.js'
+
+/**
+ * Rate-limit refusals counted over a whole hour. A few seconds of backoff cannot
+ * clear one, so repeating it only spends the caller's time: EVT-049 is a realm's
+ * hourly reveal limit.
+ */
+const HOURLY_LIMIT_CODES: ReadonlySet<string> = new Set(['EVT-049'])
+
+/** True when a 429 body names a limit that a short wait cannot clear. */
+export function isHourlyLimit(body: Uint8Array): boolean {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(body))
+  } catch {
+    return false
+  }
+  if (typeof parsed !== 'object' || parsed === null) return false
+  const error = (parsed as { error?: unknown }).error
+  if (typeof error !== 'object' || error === null) return false
+  const code = (error as { code?: unknown }).code
+  return typeof code === 'string' && HOURLY_LIMIT_CODES.has(code)
+}
 
 /** Attempts in total, including the first one. */
 export const MAX_ATTEMPTS = 3
